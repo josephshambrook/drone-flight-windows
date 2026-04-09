@@ -1,0 +1,74 @@
+/* Leaflet CSS must come before Tailwind directives */
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+	html,
+	body {
+		@apply h-full overflow-hidden;
+	}
+	:root {
+		color-scheme: dark;
+	}
+}
+
+@layer components {
+	.btn {
+		@apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+	}
+	.btn-primary {
+		@apply btn bg-sky-500 text-white hover:bg-sky-400 focus:ring-sky-500 focus:ring-offset-slate-900;
+	}
+	.btn-ghost {
+		@apply btn bg-transparent text-slate-300 hover:bg-slate-700 hover:text-white focus:ring-slate-500 focus:ring-offset-slate-900;
+	}
+	.btn-danger {
+		@apply btn bg-red-600 text-white hover:bg-red-500 focus:ring-red-500 focus:ring-offset-slate-900;
+	}
+	.card {
+		@apply rounded-xl bg-slate-800 border border-slate-700;
+	}
+	.score-bar {
+		@apply h-full rounded-sm transition-all duration-300;
+	}
+}
+
+/* Fix leaflet default icon paths */
+.leaflet-default-icon-path {
+	background-image: url('leaflet/dist/images/marker-icon.png');
+}
+
+/* Bottom sheet drag handle */
+.drag-handle {
+	@apply w-10 h-1 rounded-full bg-slate-600 mx-auto mb-3;
+}
+
+/* Score color classes */
+.score-good { background-color: #22c55e; }
+.score-amber { background-color: #f59e0b; }
+.score-bad { background-color: #ef4444; }
+.score-nogo { background-color: #374151; }
+
+/* Timeline scrollbar */
+.timeline-scroll {
+	scrollbar-width: thin;
+	scrollbar-color: #334155 transparent;
+}
+.timeline-scroll::-webkit-scrollbar {
+	height: 4px;
+}
+.timeline-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+.timeline-scroll::-webkit-scrollbar-thumb {
+	background-color: #334155;
+	border-radius: 2px;
+}
+
+/* Airspace zone colors */
+.airspace-frz { stroke: #ef4444; fill: rgba(239, 68, 68, 0.15); }
+.airspace-controlled { stroke: #f97316; fill: rgba(249, 115, 22, 0.15); }
+.airspace-danger { stroke: #eab308; fill: rgba(234, 179, 8, 0.15); }
