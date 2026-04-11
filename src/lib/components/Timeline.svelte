@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { HourScore } from '$lib/types';
-	import { scoreColour, formatHour } from '$lib/scoring/calculator';
+	import { formatHour } from '$lib/scoring/calculator';
 	import { SCORE_THRESHOLDS } from '$lib/scoring/defaults';
 	import SunCalc from 'suncalc';
 
@@ -14,142 +14,277 @@
 
 	function getSunriseHour(): number | null {
 		if (!scores.length) return null;
-		const date = scores[0].time;
-		const times = SunCalc.getTimes(date, lat, lng);
+		const times = SunCalc.getTimes(scores[0].time, lat, lng);
 		return isNaN(times.sunrise.getTime()) ? null : times.sunrise.getHours();
 	}
 
 	function getSunsetHour(): number | null {
 		if (!scores.length) return null;
-		const date = scores[0].time;
-		const times = SunCalc.getTimes(date, lat, lng);
+		const times = SunCalc.getTimes(scores[0].time, lat, lng);
 		return isNaN(times.sunset.getTime()) ? null : times.sunset.getHours();
 	}
 
 	$: sunriseHour = getSunriseHour();
-	$: sunsetHour = getSunsetHour();
+	$: sunsetHour  = getSunsetHour();
 
+	/** Returns a CSS custom property reference so the token is the single source of truth. */
 	function scoreColourHex(score: number, isNogo: boolean): string {
-		if (isNogo || score === 0) return '#374151';
-		if (score >= SCORE_THRESHOLDS.good) return '#22c55e';
-		if (score >= SCORE_THRESHOLDS.amber) return '#f59e0b';
-		return '#ef4444';
+		if (isNogo || score === 0) return 'var(--score-nogo)';
+		if (score >= SCORE_THRESHOLDS.good)  return 'var(--score-good)';
+		if (score >= SCORE_THRESHOLDS.amber) return 'var(--score-amber)';
+		return 'var(--score-bad)';
 	}
 
 	function handleClick(hour: HourScore) {
 		selectedHour = hour.hour === selectedHour ? null : hour.hour;
 	}
 
-	// Scroll best window into view on load
 	$: if (bestWindow && scrollContainer) {
 		setTimeout(() => {
 			const idx = scores.findIndex((s) => s.hour === bestWindow!.startHour);
 			if (idx >= 0) {
-				const blockWidth = 52; // approx px
-				scrollContainer.scrollLeft = Math.max(0, idx * blockWidth - 80);
+				scrollContainer.scrollLeft = Math.max(0, idx * 52 - 80);
 			}
 		}, 100);
 	}
 </script>
 
-<div class="space-y-2">
+<div class="timeline-wrapper">
 	<!-- Best window summary -->
 	{#if bestWindow}
-		<div class="flex items-center gap-2 px-1">
-			<div class="w-2 h-2 rounded-full bg-green-400 flex-shrink-0"></div>
-			<p class="text-xs text-slate-300">
-				Best window: <span class="font-semibold text-white">{formatHour(bestWindow.startHour)}–{formatHour(bestWindow.endHour + 1)}</span>
-				<span class="text-green-400 ml-1">(Score: {bestWindow.score})</span>
+		<div class="best-window">
+			<span class="dot" aria-hidden="true"></span>
+			<p>
+				Best window:
+				<span class="time">{formatHour(bestWindow.startHour)}–{formatHour(bestWindow.endHour + 1)}</span>
+				<span class="score">(Score: {bestWindow.score})</span>
 			</p>
 		</div>
 	{/if}
 
 	<!-- Sunrise/sunset info -->
 	{#if sunriseHour !== null || sunsetHour !== null}
-		<div class="flex items-center gap-4 px-1 text-xs text-slate-500">
-			{#if sunriseHour !== null}
-				<span>☀️ Sunrise ~{formatHour(sunriseHour)}</span>
-			{/if}
-			{#if sunsetHour !== null}
-				<span>🌅 Sunset ~{formatHour(sunsetHour)}</span>
-			{/if}
+		<div class="sun-info">
+			{#if sunriseHour !== null}<span>☀️ Sunrise ~{formatHour(sunriseHour)}</span>{/if}
+			{#if sunsetHour !== null}<span>🌅 Sunset ~{formatHour(sunsetHour)}</span>{/if}
 		</div>
 	{/if}
 
-	<!-- Timeline -->
-	<div
-		bind:this={scrollContainer}
-		class="flex gap-1 overflow-x-auto pb-2 timeline-scroll"
-	>
+	<!-- Timeline track -->
+	<div bind:this={scrollContainer} class="track timeline-scroll">
 		{#each scores as hourScore (hourScore.hour)}
 			{@const isSelected = selectedHour === hourScore.hour}
 			{@const isBest = bestWindow && hourScore.hour >= bestWindow.startHour && hourScore.hour <= bestWindow.endHour}
-			{@const isSunrise = sunriseHour === hourScore.hour}
-			{@const isSunset = sunsetHour === hourScore.hour}
+
 			<button
-				class="relative flex-shrink-0 w-12 rounded-lg overflow-hidden transition-all duration-150
-					{isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-105' : 'hover:scale-105'}
-					{isBest && !isSelected ? 'ring-1 ring-green-400 ring-offset-1 ring-offset-slate-900' : ''}"
+				class="hour-btn"
+				data-selected={isSelected}
+				data-best={isBest && !isSelected}
 				on:click={() => handleClick(hourScore)}
 				title="{formatHour(hourScore.hour)} — Score: {hourScore.isNogo ? 'No-go' : hourScore.overallScore}"
 			>
-				<!-- Colour bar -->
-				<div
-					class="h-16 w-full flex flex-col items-center justify-center gap-1"
-					style="background-color: {scoreColourHex(hourScore.overallScore, hourScore.isNogo)}"
-				>
-					{#if isSunrise}
-						<span class="text-base leading-none">🌅</span>
-					{:else if isSunset}
-						<span class="text-base leading-none">🌆</span>
+				<div class="bar" style="background-color: {scoreColourHex(hourScore.overallScore, hourScore.isNogo)}">
+					{#if hourScore.hour === sunriseHour}
+						<span class="icon">🌅</span>
+					{:else if hourScore.hour === sunsetHour}
+						<span class="icon">🌆</span>
 					{:else if hourScore.isGoldenHour}
-						<span class="text-base leading-none">✨</span>
+						<span class="icon">✨</span>
 					{:else if !hourScore.isDaylight && !hourScore.isBlueHour}
-						<span class="text-base leading-none">🌙</span>
+						<span class="icon">🌙</span>
 					{:else}
-						<span class="text-sm font-bold text-white {hourScore.isNogo ? 'opacity-50' : ''}">
+						<span class="score-num" data-nogo={hourScore.isNogo}>
 							{hourScore.isNogo ? '—' : hourScore.overallScore}
 						</span>
 					{/if}
 				</div>
-
-				<!-- Hour label -->
-				<div class="bg-slate-900 text-center py-1">
-					<span class="text-xs text-slate-400 font-mono">{String(hourScore.hour).padStart(2, '0')}</span>
+				<div class="label">
+					<span>{String(hourScore.hour).padStart(2, '0')}</span>
 				</div>
-
-				<!-- Selected indicator -->
 				{#if isSelected}
-					<div class="absolute bottom-0 left-0 right-0 h-1 bg-white"></div>
+					<div class="selected-bar" aria-hidden="true"></div>
 				{/if}
 			</button>
 		{/each}
 
+		<!-- Skeleton loading blocks -->
 		{#if scores.length === 0}
 			{#each Array(24) as _, i}
-				<div class="flex-shrink-0 w-12 rounded-lg overflow-hidden">
-					<div class="h-16 bg-slate-800 animate-pulse"></div>
-					<div class="bg-slate-900 text-center py-1">
-						<span class="text-xs text-slate-600 font-mono">{String(i).padStart(2, '0')}</span>
-					</div>
+				<div class="hour-skeleton">
+					<div class="skeleton-bar"></div>
+					<div class="label faint"><span>{String(i).padStart(2, '0')}</span></div>
 				</div>
 			{/each}
 		{/if}
 	</div>
 
 	<!-- Legend -->
-	<div class="flex items-center gap-3 px-1 text-xs text-slate-500">
-		<span class="flex items-center gap-1">
-			<span class="w-2 h-2 rounded-sm bg-green-500 inline-block"></span>Good (70+)
-		</span>
-		<span class="flex items-center gap-1">
-			<span class="w-2 h-2 rounded-sm bg-amber-500 inline-block"></span>Fair (40–69)
-		</span>
-		<span class="flex items-center gap-1">
-			<span class="w-2 h-2 rounded-sm bg-red-500 inline-block"></span>Poor (&lt;40)
-		</span>
-		<span class="flex items-center gap-1">
-			<span class="w-2 h-2 rounded-sm bg-slate-700 inline-block"></span>No-go
-		</span>
+	<div class="legend">
+		<span class="legend-item"><span class="swatch good"></span>Good (70+)</span>
+		<span class="legend-item"><span class="swatch amber"></span>Fair (40–69)</span>
+		<span class="legend-item"><span class="swatch bad"></span>Poor (&lt;40)</span>
+		<span class="legend-item"><span class="swatch nogo"></span>No-go</span>
 	</div>
 </div>
+
+<style>
+	.timeline-wrapper {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	/* Best window row */
+	.best-window {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding-inline: var(--space-1);
+		font-size: var(--text-xs);
+		color: var(--text-secondary);
+
+		& .dot {
+			width: 0.5rem;
+			height: 0.5rem;
+			border-radius: var(--radius-full);
+			background-color: var(--score-good-text);
+			flex-shrink: 0;
+		}
+
+		& .time  { font-weight: var(--font-semibold); color: var(--text-primary); }
+		& .score { color: var(--score-good-text); margin-inline-start: var(--space-1); }
+	}
+
+	/* Sun times row */
+	.sun-info {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		padding-inline: var(--space-1);
+		font-size: var(--text-xs);
+		color: var(--text-faint);
+	}
+
+	/* Scrollable track */
+	.track {
+		display: flex;
+		gap: var(--space-1);
+		overflow-x: auto;
+		padding-bottom: var(--space-2);
+	}
+
+	/* Hour button */
+	.hour-btn {
+		position: relative;
+		flex-shrink: 0;
+		width: var(--timeline-block-w);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+		transition: transform var(--duration-fast) var(--ease-out);
+		padding: 0;
+
+		&:hover { transform: scale(1.05); }
+
+		&[data-selected="true"] {
+			outline: 2px solid #ffffff;
+			outline-offset: 2px;
+			transform: scale(1.05);
+		}
+
+		&[data-best="true"] {
+			outline: 1px solid var(--score-good-text);
+			outline-offset: 1px;
+		}
+	}
+
+	/* Colour bar — background-color set via inline style */
+	.bar {
+		height: var(--timeline-bar-h);
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-1);
+	}
+
+	.icon {
+		font-size: var(--text-base);
+		line-height: var(--leading-none);
+	}
+
+	.score-num {
+		font-size: var(--text-sm);
+		font-weight: var(--font-bold);
+		color: #ffffff;
+
+		&[data-nogo="true"] { opacity: 0.5; }
+	}
+
+	/* Hour label strip */
+	.label {
+		background-color: var(--surface-base);
+		text-align: center;
+		padding-block: var(--space-1);
+
+		& span {
+			font-size: var(--text-xs);
+			color: var(--text-tertiary);
+			font-family: var(--font-mono);
+		}
+	}
+
+	.label.faint span { color: var(--text-faint); }
+
+	/* Selected indicator line */
+	.selected-bar {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		height: var(--space-1);
+		background-color: #ffffff;
+	}
+
+	/* Skeleton */
+	.hour-skeleton {
+		flex-shrink: 0;
+		width: var(--timeline-block-w);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+
+		& .skeleton-bar {
+			height: var(--timeline-bar-h);
+			background-color: var(--surface-overlay);
+			animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		}
+	}
+
+	/* Legend */
+	.legend {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding-inline: var(--space-1);
+		font-size: var(--text-xs);
+		color: var(--text-faint);
+	}
+
+	.legend-item {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.swatch {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: var(--radius-sm);
+		display: inline-block;
+
+		&.good  { background-color: var(--score-good); }
+		&.amber { background-color: var(--score-amber); }
+		&.bad   { background-color: var(--score-bad); }
+		&.nogo  { background-color: var(--surface-sunken); }
+	}
+</style>

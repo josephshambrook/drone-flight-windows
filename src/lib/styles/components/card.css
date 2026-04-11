@@ -1,0 +1,7 @@
+/* Card — base surface */
+
+.card {
+  border-radius: var(--radius-xl);
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy, createEventDispatcher } from 'svelte';
 	import type { LatLng, AirspaceZone } from '$lib/types';
+	import { ZONE_COLOURS } from '$lib/constants/colours';
 
 	export let center: LatLng = { lat: 54.5, lng: -3.0 }; // UK centre
 	export let zoom = 6;
@@ -116,15 +117,16 @@
 	}
 
 	function getZoneStyle(type: string): import('leaflet').PathOptions {
+		// Colours sourced from src/lib/constants/colours.ts — keep in sync with tokens.css
 		switch (type) {
 			case 'frz':
-				return { color: '#ef4444', weight: 2, fillColor: '#ef4444', fillOpacity: 0.15 };
+				return { color: ZONE_COLOURS.frz, weight: 2, fillColor: ZONE_COLOURS.frz, fillOpacity: 0.15 };
 			case 'controlled':
-				return { color: '#f97316', weight: 1.5, fillColor: '#f97316', fillOpacity: 0.12 };
+				return { color: ZONE_COLOURS.controlled, weight: 1.5, fillColor: ZONE_COLOURS.controlled, fillOpacity: 0.12 };
 			case 'danger':
-				return { color: '#eab308', weight: 1.5, fillColor: '#eab308', fillOpacity: 0.1 };
+				return { color: ZONE_COLOURS.danger, weight: 1.5, fillColor: ZONE_COLOURS.danger, fillOpacity: 0.1 };
 			default:
-				return { color: '#94a3b8', weight: 1, fillColor: '#94a3b8', fillOpacity: 0.1 };
+				return { color: ZONE_COLOURS.default, weight: 1, fillColor: ZONE_COLOURS.default, fillOpacity: 0.1 };
 		}
 	}
 
@@ -144,4 +146,11 @@
 	}
 </script>
 
-<div bind:this={mapEl} class="w-full h-full"></div>
+<div bind:this={mapEl} class="map-container"></div>
+
+<style>
+	.map-container {
+		width: 100%;
+		height: 100%;
+	}
+</style>

@@ -7,18 +7,18 @@
 
 	function formatValue(key: FactorKey, value: number | string): string {
 		if (typeof value === 'string') return value;
-		const unit = FACTOR_UNITS[key];
 		if (key === 'visibility') {
 			return value >= 1000 ? `${(value / 1000).toFixed(1)} km` : `${value} m`;
 		}
-		return `${value}${unit}`;
+		return `${value}${FACTOR_UNITS[key]}`;
 	}
 
-	function scoreLabel(score: number, isNogo: boolean): string {
-		if (isNogo) return 'No-go';
-		if (score >= 70) return 'Good';
-		if (score >= 40) return 'Fair';
-		return 'Poor';
+	/** Maps a score to a state string for use as a data-score attribute */
+	function scoreState(score: number, isNogo: boolean): 'nogo' | 'good' | 'amber' | 'bad' {
+		if (isNogo || score === 0) return 'nogo';
+		if (score >= 70) return 'good';
+		if (score >= 40) return 'amber';
+		return 'bad';
 	}
 
 	const orderedFactors: FactorKey[] = [
@@ -28,12 +28,12 @@
 </script>
 
 {#if hour}
-	<div class="space-y-4 animate-fade-in">
+	<div class="hour-detail">
 		<!-- Header -->
-		<div class="flex items-center justify-between">
+		<div class="header">
 			<div>
-				<h3 class="text-lg font-bold text-white">{formatHour(hour.hour)}</h3>
-				<p class="text-xs text-slate-400">
+				<h3 class="hour-label">{formatHour(hour.hour)}</h3>
+				<p class="period">
 					{#if hour.isGoldenHour}
 						Golden hour
 					{:else if hour.isBlueHour}
@@ -45,25 +45,19 @@
 					{/if}
 				</p>
 			</div>
-			<div class="text-right">
-				<div class="text-3xl font-black {hour.isNogo ? 'text-slate-500' : hour.overallScore >= 70 ? 'text-green-400' : hour.overallScore >= 40 ? 'text-amber-400' : 'text-red-400'}">
-					{#if hour.isNogo}
-						N/A
-					{:else}
-						{hour.overallScore}
-					{/if}
-				</div>
-				<div class="text-xs text-slate-400">{hour.isNogo ? 'No-go' : 'Overall score'}</div>
+			<div class="overall-score" data-score={scoreState(hour.overallScore, hour.isNogo)}>
+				<span class="value">{hour.isNogo ? 'N/A' : hour.overallScore}</span>
+				<span class="sublabel">{hour.isNogo ? 'No-go' : 'Overall score'}</span>
 			</div>
 		</div>
 
 		<!-- No-go reasons -->
 		{#if hour.nogoReasons.length > 0}
-			<div class="rounded-lg bg-red-950/50 border border-red-800 p-3 space-y-1">
-				<p class="text-xs font-semibold text-red-400 uppercase tracking-wide">No-fly reasons</p>
+			<div class="nogo-reasons">
+				<p class="section-label">No-fly reasons</p>
 				{#each hour.nogoReasons as reason}
-					<p class="text-xs text-red-300 flex items-center gap-2">
-						<svg class="w-3 h-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+					<p class="reason">
+						<svg class="reason-icon" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
 							<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
 						</svg>
 						{reason}
@@ -73,74 +67,244 @@
 		{/if}
 
 		<!-- Factor breakdown -->
-		<div class="space-y-2">
-			<p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Factor breakdown</p>
+		<div class="factors">
+			<p class="section-label">Factor breakdown</p>
 			{#each orderedFactors as key}
 				{#if hour.factors[key]}
 					{@const factor = hour.factors[key]!}
-					<div class="flex items-center gap-3">
-						<div class="w-28 flex-shrink-0">
-							<p class="text-xs text-slate-400">{FACTOR_LABELS[key]}</p>
+					<div class="factor-row">
+						<span class="factor-name">{FACTOR_LABELS[key]}</span>
+						<div class="bar-track">
+							<div
+								class="bar-fill {scoreColour(factor.score, factor.isNogo)}"
+								style="width: {factor.isNogo ? 100 : factor.score}%"
+							></div>
 						</div>
-						<div class="flex-1">
-							<div class="h-2 bg-slate-700 rounded-full overflow-hidden">
-								<div
-									class="h-full rounded-full transition-all duration-500 {scoreColour(factor.score, factor.isNogo)}"
-									style="width: {factor.isNogo ? 100 : factor.score}%"
-								></div>
-							</div>
-						</div>
-						<div class="w-20 text-right flex-shrink-0">
-							<span class="text-xs font-mono {factor.isNogo ? 'text-red-400' : 'text-slate-300'}">
-								{formatValue(key, factor.rawValue)}
-							</span>
-						</div>
-						<div class="w-12 text-right flex-shrink-0">
-							<span class="text-xs {factor.isNogo ? 'text-red-400' : factor.score >= 70 ? 'text-green-400' : factor.score >= 40 ? 'text-amber-400' : 'text-red-400'}">
-								{factor.isNogo ? '—' : factor.score}
-							</span>
-						</div>
+						<span class="factor-value" data-nogo={factor.isNogo}>
+							{formatValue(key, factor.rawValue)}
+						</span>
+						<span class="factor-score" data-score={scoreState(factor.score, factor.isNogo)}>
+							{factor.isNogo ? '—' : factor.score}
+						</span>
 					</div>
 				{/if}
 			{/each}
 		</div>
 
 		<!-- Raw weather data -->
-		<div class="card p-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-			<div>
-				<span class="text-slate-500">Wind</span>
-				<span class="text-slate-200 ml-2 font-mono">{hour.weather.windSpeed} km/h</span>
+		<dl class="card weather-grid">
+			<div class="weather-item">
+				<dt>Wind</dt>
+				<dd>{hour.weather.windSpeed} km/h</dd>
 			</div>
-			<div>
-				<span class="text-slate-500">Gusts</span>
-				<span class="text-slate-200 ml-2 font-mono">{hour.weather.windGusts} km/h</span>
+			<div class="weather-item">
+				<dt>Gusts</dt>
+				<dd>{hour.weather.windGusts} km/h</dd>
 			</div>
-			<div>
-				<span class="text-slate-500">Rain prob.</span>
-				<span class="text-slate-200 ml-2 font-mono">{hour.weather.precipitationProbability}%</span>
+			<div class="weather-item">
+				<dt>Rain prob.</dt>
+				<dd>{hour.weather.precipitationProbability}%</dd>
 			</div>
-			<div>
-				<span class="text-slate-500">Precip.</span>
-				<span class="text-slate-200 ml-2 font-mono">{hour.weather.precipitation} mm</span>
+			<div class="weather-item">
+				<dt>Precip.</dt>
+				<dd>{hour.weather.precipitation} mm</dd>
 			</div>
-			<div>
-				<span class="text-slate-500">Visibility</span>
-				<span class="text-slate-200 ml-2 font-mono">
-					{hour.weather.visibility >= 1000 ? `${(hour.weather.visibility / 1000).toFixed(1)} km` : `${hour.weather.visibility} m`}
-				</span>
+			<div class="weather-item">
+				<dt>Visibility</dt>
+				<dd>
+					{hour.weather.visibility >= 1000
+						? `${(hour.weather.visibility / 1000).toFixed(1)} km`
+						: `${hour.weather.visibility} m`}
+				</dd>
 			</div>
-			<div>
-				<span class="text-slate-500">Cloud</span>
-				<span class="text-slate-200 ml-2 font-mono">{hour.weather.cloudCover}%</span>
+			<div class="weather-item">
+				<dt>Cloud</dt>
+				<dd>{hour.weather.cloudCover}%</dd>
 			</div>
-			<div>
-				<span class="text-slate-500">Temp.</span>
-				<span class="text-slate-200 ml-2 font-mono">{hour.weather.temperature}°C</span>
+			<div class="weather-item">
+				<dt>Temp.</dt>
+				<dd>{hour.weather.temperature}°C</dd>
 			</div>
-		</div>
+		</dl>
 	</div>
 {:else}
-	<div class="text-center text-slate-500 py-8 text-sm">
-		Select an hour on the timeline to see details
-	</div>
+	<p class="empty-state">Select an hour on the timeline to see details</p>
 {/if}
+
+<style>
+	.hour-detail {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		animation: fade-in var(--duration-fast) var(--ease-out);
+	}
+
+	/* Header */
+	.header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.hour-label {
+		font-size: var(--text-lg);
+		font-weight: var(--font-bold);
+		color: var(--text-primary);
+	}
+
+	.period {
+		font-size: var(--text-xs);
+		color: var(--text-muted);
+	}
+
+	/* Overall score widget */
+	.overall-score {
+		text-align: right;
+
+		& .value {
+			display: block;
+			font-size: var(--text-3xl);
+			font-weight: var(--font-black);
+			line-height: var(--leading-none);
+		}
+
+		& .sublabel {
+			display: block;
+			font-size: var(--text-xs);
+			color: var(--text-muted);
+			margin-top: var(--space-0-5);
+		}
+
+		&[data-score="good"]  .value { color: var(--score-good-text); }
+		&[data-score="amber"] .value { color: var(--score-amber-text); }
+		&[data-score="bad"]   .value { color: var(--score-bad-text); }
+		&[data-score="nogo"]  .value { color: var(--text-faint); }
+	}
+
+	/* No-go reasons */
+	.nogo-reasons {
+		border-radius: var(--radius-lg);
+		background-color: color-mix(in srgb, var(--color-red-950) 50%, transparent);
+		border: 1px solid var(--color-red-800);
+		padding: var(--space-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+
+	.section-label {
+		font-size: var(--text-xs);
+		font-weight: var(--font-semibold);
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-wide);
+		color: var(--text-faint);
+		margin-bottom: var(--space-0-5);
+
+		.nogo-reasons & {
+			color: var(--color-red-400);
+		}
+	}
+
+	.reason {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: var(--text-xs);
+		color: var(--color-red-300);
+	}
+
+	.reason-icon {
+		width: 0.75rem;
+		height: 0.75rem;
+		flex-shrink: 0;
+	}
+
+	/* Factor breakdown */
+	.factors {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	.factor-row {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.factor-name {
+		width: 7rem;
+		flex-shrink: 0;
+		font-size: var(--text-xs);
+		color: var(--text-tertiary);
+	}
+
+	.bar-track {
+		flex: 1;
+		height: 0.5rem;
+		background-color: var(--surface-sunken);
+		border-radius: var(--radius-full);
+		overflow: hidden;
+	}
+
+	.bar-fill {
+		height: 100%;
+		border-radius: var(--radius-full);
+		transition: width var(--duration-slow) var(--ease-out);
+	}
+
+	.factor-value {
+		width: 5rem;
+		text-align: right;
+		flex-shrink: 0;
+		font-size: var(--text-xs);
+		font-family: var(--font-mono);
+		color: var(--text-secondary);
+
+		&[data-nogo="true"] { color: var(--color-red-400); }
+	}
+
+	.factor-score {
+		width: 3rem;
+		text-align: right;
+		flex-shrink: 0;
+		font-size: var(--text-xs);
+
+		&[data-score="good"]  { color: var(--score-good-text); }
+		&[data-score="amber"] { color: var(--score-amber-text); }
+		&[data-score="bad"]   { color: var(--score-bad-text); }
+		&[data-score="nogo"]  { color: var(--text-faint); }
+	}
+
+	/* Weather grid */
+	.weather-grid {
+		padding: var(--space-3);
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2) var(--space-4);
+		container-type: inline-size;
+	}
+
+	@container (max-width: 17rem) {
+		.weather-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.weather-item {
+		display: flex;
+		gap: var(--space-2);
+		font-size: var(--text-xs);
+
+		& dt { color: var(--text-faint); }
+		& dd { font-family: var(--font-mono); color: var(--text-secondary); }
+	}
+
+	/* Empty state */
+	.empty-state {
+		text-align: center;
+		color: var(--text-muted);
+		padding-block: var(--space-8);
+		font-size: var(--text-sm);
+	}
+</style>
