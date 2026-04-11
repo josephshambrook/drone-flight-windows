@@ -1,0 +1,13 @@
+/* Score fill classes — returned as strings by scoreColour() in calculator.ts */
+/* Keep class names identical to what the function returns */
+
+.score-good  { background-color: var(--score-good); }
+.score-amber { background-color: var(--score-amber); }
+.score-bad   { background-color: var(--score-bad); }
+.score-nogo  { background-color: var(--score-nogo); }
+
+.score-bar {
+  height: 100%;
+  border-radius: var(--radius-sm);
+  transition: width var(--duration-slow) var(--ease-out);
+}

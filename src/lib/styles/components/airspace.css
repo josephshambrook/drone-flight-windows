@@ -1,0 +1,18 @@
+/* Airspace zone CSS classes — for HTML-based indicators.
+   Note: Leaflet SVG layers use JS style objects (Map.svelte getZoneStyle()).
+   Those colours are sourced from src/lib/constants/colours.ts. */
+
+.airspace-frz {
+  stroke: var(--airspace-frz-stroke);
+  fill: var(--airspace-frz-fill);
+}
+
+.airspace-controlled {
+  stroke: var(--airspace-controlled-stroke);
+  fill: var(--airspace-controlled-fill);
+}
+
+.airspace-danger {
+  stroke: var(--airspace-danger-stroke);
+  fill: var(--airspace-danger-fill);
+}

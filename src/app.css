@@ -1,0 +1,79 @@
+/* ============================================================
+   APP.CSS — global entry point
+   Rule: @layer ordering declarations and @import must all
+   precede any other rules. Empty @layer declarations are
+   explicitly allowed before @import by the CSS spec.
+   ============================================================ */
+
+/* 1. Declare layer order first — empty @layer is allowed before @import */
+@layer reset, base, components, utilities, overrides;
+
+/* 2. All @imports — third-party, then tokens, then layered partials */
+@import 'leaflet/dist/leaflet.css';
+@import '$lib/styles/tokens.css';
+
+@import '$lib/styles/reset.css'                    layer(reset);
+@import '$lib/styles/base.css'                     layer(base);
+@import '$lib/styles/components/button.css'        layer(components);
+@import '$lib/styles/components/card.css'          layer(components);
+@import '$lib/styles/components/score.css'         layer(components);
+@import '$lib/styles/components/timeline.css'      layer(components);
+@import '$lib/styles/components/airspace.css'      layer(components);
+
+/* 5. Animations — defined in base layer, referenced by component <style> blocks */
+@layer base {
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes slide-up {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+}
+
+/* Minimal utilities */
+@layer utilities {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Leaflet overrides */
+@layer overrides {
+  .leaflet-default-icon-path {
+    background-image: url('leaflet/dist/images/marker-icon.png');
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background-color: var(--surface-overlay);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-2xl);
+  }
+}

@@ -1,0 +1,29 @@
+/* Timeline scrollbar */
+
+.timeline-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-700) transparent;
+
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-slate-700);
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* Drag handle — used by bottom sheet in +page.svelte */
+.drag-handle {
+  width: var(--space-10);
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background-color: var(--color-slate-600);
+  margin-inline: auto;
+  margin-bottom: var(--space-3);
+}

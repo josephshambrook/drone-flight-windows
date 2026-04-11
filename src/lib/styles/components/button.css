@@ -1,0 +1,77 @@
+/* Button variants — shared base, per-variant overrides */
+
+.btn,
+.btn-primary,
+.btn-ghost,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  line-height: var(--leading-none);
+  white-space: nowrap;
+  text-decoration: none;
+  border: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 var(--ring-offset) var(--ring-offset-color),
+      0 0 0 calc(var(--ring-offset) + var(--ring-width)) var(--brand-focus);
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+.btn-primary {
+  background-color: var(--brand);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background-color: var(--brand-hover);
+  }
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-tertiary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--surface-sunken);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    box-shadow:
+      0 0 0 var(--ring-offset) var(--ring-offset-color),
+      0 0 0 calc(var(--ring-offset) + var(--ring-width)) var(--color-slate-500);
+  }
+}
+
+.btn-danger {
+  background-color: var(--color-red-600);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-red-500);
+  }
+
+  &:focus-visible {
+    box-shadow:
+      0 0 0 var(--ring-offset) var(--ring-offset-color),
+      0 0 0 calc(var(--ring-offset) + var(--ring-width)) var(--color-red-500);
+  }
+}
